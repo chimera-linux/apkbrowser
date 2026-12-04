@@ -407,7 +407,8 @@ def update_v2index(db, repo, arch):
             outf.write("\n")
 
 
-def process_apkindex(db, branch, repo, arch, adbc):
+def process_apkindex(db, branch, repo, arch, contents):
+    adbc = dump_adb(contents)
     packages = {}
 
     for p in adbc.get("packages", []):
@@ -425,15 +426,7 @@ def process_apkindex(db, branch, repo, arch, adbc):
     local = set(map(lambda x: x[0], cur.fetchall()))
     remote = set(packages.keys())
 
-    add_packages(
-        db,
-        branch,
-        repo,
-        arch,
-        packages,
-        remote - local,
-    )
-    del_packages(db, repo, arch, local - remote)
+    return packages, local, remote
 
 
 def prune_maintainers(db):
@@ -488,8 +481,8 @@ def generate(branch, archs):
             idxstatus, idxcontent = get_file(apkindex_url)
             if idxstatus == 200:
                 print(f"parsing {repo}/{arch} index")
-                adbc = dump_adb(idxcontent)
-                index_data.append((repo, arch, adbc))
+                packages, local, remote = process_apkindex(db, branch, repo, arch, idxcontent)
+                index_data.append((repo, arch, packages, local, remote))
             else:
                 print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
 
@@ -500,7 +493,7 @@ def generate(branch, archs):
             cur.execute("BEGIN IMMEDIATE")
             break
         except sqlite3.OperationalError as e:
-            print(f"it was locked or something: {e}")
+            print(f"could not begin transaction: {e}")
             print("waiting 1s...")
             # cumulative with db timeout above when locked
             time.sleep(1)
@@ -510,9 +503,17 @@ def generate(branch, archs):
 
     v2idx = []
 
-    for repo, arch, adbc in index_data:
+    for repo, arch, packages, local, remote in index_data:
         print(f"updating database for {repo}/{arch}")
-        process_apkindex(db, branch, repo, arch, adbc)
+        add_packages(
+            db,
+            branch,
+            repo,
+            arch,
+            packages,
+            remote - local,
+        )
+        del_packages(db, repo, arch, local - remote)
 
     prune_maintainers(db)
 
