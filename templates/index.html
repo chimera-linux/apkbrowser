@@ -26,6 +26,7 @@
         {% if show_branch %}
         <select name="branch" id="branch">
             <option value="" disabled>Branch</option>
+            <option value="" selected>All</option>
             {% for branch in branches %}
                 <option{% if branch == form.branch %} selected{% endif %}>
                     {{ branch }}
@@ -35,6 +36,7 @@
         {% endif %}
         <select name="repo" id="repo">
             <option value="" disabled selected>Repository</option>
+            <option value="" selected>All</option>
             {% for repo in repos %}
                 <option{% if repo == form.repo %} selected{% endif %}>
                     {{ repo }}
@@ -43,6 +45,7 @@
         </select>
         <select name="arch" id="arch">
             <option value="" disabled selected>Arch</option>
+            <option value="" selected>All</option>
             {% for arch in arches %}
                 <option{% if arch == form.arch %} selected{% endif %}>
                     {{ arch }}
