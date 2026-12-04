@@ -479,6 +479,10 @@ def generate(branch, archs):
 
     index_data = []
 
+    repos = config.get("repository", "repos").split(",")
+    if not archs:
+        archs = config.get("repository", "arches").split(",")
+
     for repo in repos:
         for arch in archs:
             apkindex_url = f"{url}/{branch}/{repo}/{arch}/Packages.adb"
@@ -504,10 +508,6 @@ def generate(branch, archs):
             retries += 1
 
     create_tables(db)
-
-    repos = config.get("repository", "repos").split(",")
-    if not archs:
-        archs = config.get("repository", "arches").split(",")
 
     v2idx = []
 
