@@ -161,7 +161,13 @@
     </tr>
     <tr>
         <th class="header">Commit</th>
-        <td><a href="{{ git_url }}">{{ pkg.commit }}</a></td>
+        <td>
+            {% if git_url %}
+                <a href="{{ git_url }}">{{ pkg.commit }}</a>
+            {% else %}
+                {{ pkg.commit }}
+            {% endif %}
+        </td>
     </tr>
     <tr>
         <th class="header">Git repository</th>

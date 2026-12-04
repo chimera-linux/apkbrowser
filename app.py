@@ -493,6 +493,8 @@ def package(branch, repo, arch, name):
     git_url = config.get('external', 'git-commit').format(commit=git_commit, branch=branch, repo=rpart, arch=arch,
                                                           name=name, version=package['version'],
                                                           origin=package['origin'])
+    if git_commit == "unknown":
+        git_url = ""
 
     repo_url = config.get('external', 'git-repo').format(commit=git_commit, branch=branch, repo=rpart, arch=arch,
                                                          name=name, version=package['version'],
