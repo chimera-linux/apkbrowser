@@ -138,6 +138,7 @@ def dump_adb(adbc, rootn=None):
 def set_options(db):
     cur = db.cursor()
     cur.execute("PRAGMA journal_mode = WAL")
+    cur.execute("PRAGMA foreign_keys = ON")
 
 
 def create_tables(db):
