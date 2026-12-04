@@ -56,7 +56,6 @@ def open_databases():
         cur.execute("PRAGMA synchronous = NORMAL")
         cur.execute("PRAGMA cache_size = 100000")  # sized in pages
         cur.execute("PRAGMA temp_store = memory")
-        cur.execute("PRAGMA busy_timeout = 3000")  # milliseconds
 
     g._db = db
 

@@ -473,7 +473,6 @@ def generate(branch, archs):
         # when 3.12, use this instead of isolation_level
         # autocommit=True,
         isolation_level=None,
-        timeout=5.0,
     )
     set_options(db)
 
