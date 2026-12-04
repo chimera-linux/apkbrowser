@@ -180,7 +180,7 @@
     <tr>
         <th class="header">Contents</th>
         <td>
-            <a href="/contents?name={{ pkg.name }}&repo={{ pkg.repo }}&branch={{ branch }}&arch={{ pkg.arch }}">
+            <a href="/contents?name={{ pkg.name|urlencode }}&repo={{ pkg.repo }}&branch={{ branch }}&arch={{ pkg.arch }}">
                 Contents of package
             </a></td>
     </tr>
