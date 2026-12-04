@@ -54,10 +54,10 @@
         </select>
         <select name="origin" id="origin">
             <option value="" disabled selected>Subpackages</option>
-            <option{% if form.arch == "hide" %} selected{% endif %} value="hide">
+            <option{% if form.origin == "hide" %} selected{% endif %} value="hide">
                 Hide subpackages
             </option>
-            <option{% if form.arch == "" %} selected{% endif %} value="">
+            <option{% if form.origin == "" %} selected{% endif %} value="">
                 Show subpackages
             </option>
         </select>
