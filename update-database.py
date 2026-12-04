@@ -452,6 +452,34 @@ def prune_maintainers(db):
         cur.execute(sql, [idn])
 
 
+def do_write(db, branch, index_data):
+    cur = db.cursor()
+    cur.execute("BEGIN IMMEDIATE")
+
+    create_tables(db)
+
+    v2idx = []
+
+    for repo, arch, packages, added, removed in index_data:
+        print(f"updating database for {repo}/{arch}")
+        add_packages(
+            db,
+            branch,
+            repo,
+            arch,
+            packages,
+            added,
+        )
+        del_packages(db, repo, arch, removed)
+        v2idx.append((repo, arch))
+
+    prune_maintainers(db)
+
+    cur.execute("COMMIT")
+
+    return v2idx
+
+
 def generate(branch, archs):
     url = config.get("repository", "url")
     dbp = config.get("database", "path")
@@ -489,38 +517,27 @@ def generate(branch, archs):
             else:
                 print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
 
-    cur = db.cursor()
     retries = 0
-    while retries < 5:
+    v2idx = None
+    while retries < 10:
         try:
-            cur.execute("BEGIN IMMEDIATE")
+            print("trying to write the database...")
+            v2idx = do_write(db, branch, index_data)
             break
         except sqlite3.OperationalError as e:
-            print(f"could not begin transaction: {e}")
+            print(f"could not perform write transaction: {e}")
             print("waiting 1s...")
             # cumulative with db timeout above when locked
             time.sleep(1)
             retries += 1
-
-    create_tables(db)
-
-    v2idx = []
-
-    for repo, arch, packages, added, removed in index_data:
-        print(f"updating database for {repo}/{arch}")
-        add_packages(
-            db,
-            branch,
-            repo,
-            arch,
-            packages,
-            added,
-        )
-        del_packages(db, repo, arch, removed)
-
-    prune_maintainers(db)
-
-    cur.execute("COMMIT")
+            if retries >= 10:
+                print("ran out of write attempts, exiting...")
+                db.close()
+                sys.exit(1)
+        except Exception as e:
+            print(f"unknown error: {e}")
+            db.close()
+            sys.exit(1)
 
     # update v2 indexes post-commit
     for repo, arch in v2idx:
