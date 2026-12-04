@@ -70,7 +70,7 @@ def get_db():
 
 def get_filter(name, arch, repo, origin=None, file=None, path=None, provides=False):
     filter_fields = {
-        "packages.name": name.lower(),
+        "packages.name": name.lower() if name else None,
         "packages.arch": arch,
         "packages.repo": repo,
         "files.file": file,
