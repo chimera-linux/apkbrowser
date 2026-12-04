@@ -436,8 +436,6 @@ def process_apkindex(db, branch, repo, arch, contents):
     )
     del_packages(db, repo, arch, local - remote)
 
-    update_v2index(db, repo, arch)
-
 
 def prune_maintainers(db):
     cur = db.cursor()
@@ -500,6 +498,8 @@ def generate(branch, archs):
     if not archs:
         archs = config.get("repository", "arches").split(",")
 
+    v2idx = []
+
     for repo in repos:
         for arch in archs:
             apkindex_url = f"{url}/{branch}/{repo}/{arch}/APKINDEX.tar.gz"
@@ -507,13 +507,18 @@ def generate(branch, archs):
             if idxstatus == 200:
                 print(f"parsing {repo}/{arch} APKINDEX")
                 process_apkindex(db, branch, repo, arch, idxcontent)
+                v2idx.append((repo, arch))
             else:
                 print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
 
     prune_maintainers(db)
 
     cur.execute("COMMIT")
-    # not autoclosed
+
+    # update v2 indexes post-commit
+    for repo, arch in v2idx:
+        update_v2index(db, repo, arch)
+
     db.close()
 
 
