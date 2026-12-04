@@ -369,6 +369,19 @@ def index():
     return redirect(url_for("packages"))
 
 
+def guess_ua(arch, arches):
+    if arch is None:
+        # try guessing from UA
+        for uap in request.headers.get('User-Agent').strip().split(";"):
+            uap = uap.strip()
+            uarch = uap.removeprefix("Linux ")
+            if uap == uarch:
+                continue
+            if uarch in arches:
+                arch = uarch
+            break
+    return arch
+
 @app.route('/packages')
 def packages():
     name = request.args.get('name')
@@ -383,16 +396,7 @@ def packages():
     arches = get_arches()
     repos = get_repos()
 
-    if arch is None:
-        # try guessing from UA
-        for uap in request.headers.get('User-Agent').strip().split(";"):
-            uap = uap.strip()
-            uarch = uap.removeprefix("Linux ")
-            if uap == uarch:
-                continue
-            if uarch in arches:
-                arch = uarch
-            break
+    arch = guess_ua(arch, arches)
 
     form = {
         "name": name if name is not None else "",
@@ -443,6 +447,12 @@ def contents():
 
     page = request.args.get('page')
 
+    branches = get_branches()
+    arches = get_arches()
+    repos = get_repos()
+
+    arch = guess_ua(arch, arches)
+
     form = {
         "file": file if file is not None else "",
         "path": path if path is not None else "",
@@ -452,10 +462,6 @@ def contents():
         "arch": arch if arch is not None else "",
         "page": int(page) if page is not None else 1
     }
-
-    branches = get_branches()
-    arches = get_arches()
-    repos = get_repos()
 
     offset = (form['page'] - 1) * 50
     if form['name'] == '' and form['file'] == '' and form['path'] == '':
