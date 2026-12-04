@@ -70,7 +70,7 @@ def get_db():
 
 def get_filter(name, arch, repo, origin=None, file=None, path=None, provides=False):
     filter_fields = {
-        "packages.name": name,
+        "packages.name": name.lower(),
         "packages.arch": arch,
         "packages.repo": repo,
         "files.file": file,
@@ -84,7 +84,8 @@ def get_filter(name, arch, repo, origin=None, file=None, path=None, provides=Fal
         if filter_fields[key] == "" or filter_fields[key] is None:
             continue
         if key == 'packages.name' and provides:
-            where.append("(provides.name GLOB ? OR packages.name GLOB ?)")
+            where.append("(provides.name GLOB ? OR packages.name GLOB ? OR packages.origin GLOB ?)")
+            args.append(str(filter_fields[key]))
             args.append(str(filter_fields[key]))
         elif key in glob_fields:
             where.append("{} GLOB ?".format(key))
