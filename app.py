@@ -379,6 +379,21 @@ def packages():
 
     page = request.args.get('page')
 
+    branches = get_branches()
+    arches = get_arches()
+    repos = get_repos()
+
+    if arch is None:
+        # try guessing from UA
+        for uap in request.headers.get('User-Agent').strip().split(";"):
+            uap = uap.strip()
+            uarch = uap.removeprefix("Linux ")
+            if uap == uarch:
+                continue
+            if uarch in arches:
+                arch = uarch
+            break
+
     form = {
         "name": name if name is not None else "",
         "branch": branch if branch is not None else config.get('repository', 'default-branch'),
@@ -387,10 +402,6 @@ def packages():
         "origin": origin if origin is not None else "",
         "page": int(page) if page is not None else 1
     }
-
-    branches = get_branches()
-    arches = get_arches()
-    repos = get_repos()
 
     offset = (form['page'] - 1) * 50
 
