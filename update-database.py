@@ -407,8 +407,7 @@ def update_v2index(db, repo, arch):
             outf.write("\n")
 
 
-def process_apkindex(db, branch, repo, arch, contents):
-    adbc = dump_adb(contents)
+def process_apkindex(db, branch, repo, arch, adbc):
     packages = {}
 
     for p in adbc.get("packages", []):
@@ -476,8 +475,20 @@ def generate(branch, archs):
         isolation_level=None,
         timeout=5.0,
     )
-
     set_options(db)
+
+    index_data = []
+
+    for repo in repos:
+        for arch in archs:
+            apkindex_url = f"{url}/{branch}/{repo}/{arch}/Packages.adb"
+            idxstatus, idxcontent = get_file(apkindex_url)
+            if idxstatus == 200:
+                print(f"parsing {repo}/{arch} index")
+                adbc = dump_adb(cidxcontent)
+                index_data.append((repo, arch, adbc))
+            else:
+                print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
 
     cur = db.cursor()
     retries = 0
@@ -500,16 +511,9 @@ def generate(branch, archs):
 
     v2idx = []
 
-    for repo in repos:
-        for arch in archs:
-            apkindex_url = f"{url}/{branch}/{repo}/{arch}/APKINDEX.tar.gz"
-            idxstatus, idxcontent = get_file(apkindex_url)
-            if idxstatus == 200:
-                print(f"parsing {repo}/{arch} APKINDEX")
-                process_apkindex(db, branch, repo, arch, idxcontent)
-                v2idx.append((repo, arch))
-            else:
-                print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
+    for repo, arch, adbc in index_data:
+        print(f"updating database for {repo}/{arch}")
+        process_adbindex(db, branch, repo, arch, adbc)
 
     prune_maintainers(db)
 
