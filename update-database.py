@@ -31,108 +31,14 @@ def get_file(url):
         return (req.status_code, None)
 
 
-def dump_adb(adbc, rootn=None):
+def dump_adb(adbc):
     apk_bin = config.get("settings", "apk", fallback="apk")
     sp = subprocess.run(
-        [apk_bin, "adbdump", "/dev/stdin"], input=adbc, capture_output=True
+        [apk_bin, "adbdump", "--format=json", "/dev/stdin"], input=adbc, capture_output=True
     )
     if sp.returncode != 0:
         return None
-    # root is a dict
-    adb = {}
-    adbstack = [(adb, None)]
-    depth = 0
-    # whether we're in the section we need
-    insect = not rootn
-    # read line by line
-    for ln in io.BytesIO(sp.stdout):
-        ol = ln
-        if ln.startswith(b"#"):
-            continue
-        olen = len(ln)
-        ln = ln.lstrip()
-        # check current depth
-        cdepth = (olen - len(ln)) / 2
-        # bail out if it's irrelevant to us
-        if rootn:
-            if cdepth == 0:
-                insect = ln.startswith(rootn)
-            elif not insect:
-                continue
-        # we might not be inside the current structure anymore
-        for i in range(int(depth - cdepth)):
-            # decode long strings
-            if isinstance(adbstack[-1][0], bytearray):
-                adbstack[-2][0][adbstack[-1][1]] = adbstack[-1][0].decode(
-                    errors="ignore"
-                )
-            adbstack.pop()
-            depth -= 1
-        # if we are in a string, append the original line to it, minus depth
-        if isinstance(adbstack[-1][0], bytearray):
-            adbstack[-1][0].extend(ol[depth * 2 :])
-            continue
-        # get the topmost structure
-        st = adbstack[-1][0]
-        # now parse
-        ln = ln.rstrip()
-        if ln.startswith(b"- "):
-            # list item
-            if not isinstance(st, list):
-                return None
-            ln = ln.removeprefix(b"- ")
-            # there may be a dict or string as the list element
-            if ln.endswith(b":") or ln.find(b": ") > 0:
-                # this is possibly ambiguous
-                nst = {}
-                st.append(nst)
-                adbstack.append((nst, len(st) - 1))
-                st = nst
-                depth += 1
-                # from here we treat it like if it wasn't a list item
-            elif ln == b"|":
-                nst = bytearray()
-                st.append(nst)
-                adbstack.append((nst, len(st) - 1))
-                st = nst
-                depth += 1
-                continue
-            else:
-                st.append(ln.decode(errors="replace"))
-                continue
-        # not a list item, so get key and value
-        if not isinstance(st, dict):
-            return None
-        kend = ln.find(b":")
-        if kend < 0:
-            return None
-        key = ln[0:kend].decode()
-        val = ln[kend + 1 :].lstrip()
-        # no value means we are starting a new dict
-        if len(val) == 0:
-            nst = {}
-            st[key] = nst
-            adbstack.append((nst, key))
-            depth += 1
-            continue
-        # a list
-        if val.startswith(b"#") and val.endswith(b"items"):
-            nst = []
-            st[key] = nst
-            adbstack.append((nst, key))
-            depth += 1
-            continue
-        # a multiline string
-        if val == b"|":
-            nst = bytearray()
-            st[key] = nst
-            adbstack.append((nst, key))
-            depth += 1
-            continue
-        # plain value
-        st[key] = val.decode(errors="replace")
-    # done
-    return adb
+    return json.loads(sp.stdout.decode())
 
 
 def set_options(db):
@@ -241,7 +147,7 @@ def ensure_maintainer_exists(db, maintainer):
 
 
 def parse_version_operator(package):
-    package = package.strip("\"'")
+    package = package.strip("'")
     operators = [">=", "<=", "><", "=", ">", "<", "~=", "=~", "~"]
     for op in operators:
         if op in package:
@@ -255,18 +161,17 @@ def get_file_list(url):
     rescode, rescontent = get_file(url)
     if not rescontent:
         rescontent = b""
-    adbc = dump_adb(rescontent, b"paths:")
+    adbc = dump_adb(rescontent)
     result = []
-    if not adbc:
+    if not adbc or "paths" not in adbc:
         return result
-    if "paths" in adbc:
-        for p in adbc["paths"]:
-            if "files" in p:
-                for f in p["files"]:
-                    if "name" not in p:
-                        result.append(f"/{f['name']}")
-                    else:
-                        result.append(f"/{p['name']}/{f['name']}")
+    for p in adbc["paths"]:
+        if "files" in p:
+            for f in p["files"]:
+                if "name" not in p:
+                    result.append(f"/{f['name']}")
+                else:
+                    result.append(f"/{p['name']}/{f['name']}")
     return result
 
 
