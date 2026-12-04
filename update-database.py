@@ -148,7 +148,6 @@ def ensure_maintainer_exists(db, maintainer):
 
 
 def parse_version_operator(package):
-    package = package.strip("'")
     operators = [">=", "<=", "><", "=", ">", "<", "~=", "=~", "~"]
     for op in operators:
         if op in package:
