@@ -69,20 +69,11 @@ def get_db():
     return db
 
 
-def get_maintainers(branch):
-    db = get_db()
-    cur = db[branch].cursor()
-    cur.execute("SELECT name FROM maintainer")
-    result = cur.fetchall()
-    return map(lambda x: x[0], result)
-
-
-def get_filter(name, arch, repo, maintainer=None, origin=None, file=None, path=None, provides=False):
+def get_filter(name, arch, repo, origin=None, file=None, path=None, provides=False):
     filter_fields = {
         "packages.name": name,
         "packages.arch": arch,
         "packages.repo": repo,
-        "maintainer.name": maintainer,
         "files.file": file,
         "files.path": path
     }
@@ -110,15 +101,14 @@ def get_filter(name, arch, repo, maintainer=None, origin=None, file=None, path=N
     return where, args
 
 
-def get_num_packages(branch, name=None, arch=None, repo=None, maintainer=None, origin=None):
+def get_num_packages(branch, name=None, arch=None, repo=None, origin=None):
     db = get_db()
 
-    where, args = get_filter(name, arch, repo, maintainer, origin, provides=True)
+    where, args = get_filter(name, arch, repo, origin, provides=True)
 
     sql = """
     SELECT DISTINCT count(*) as qty
     FROM packages
-    LEFT JOIN maintainer ON packages.maintainer = maintainer.id
     LEFT JOIN provides ON provides.pid = packages.id
     {}
     """.format(where)
@@ -129,17 +119,15 @@ def get_num_packages(branch, name=None, arch=None, repo=None, maintainer=None, o
     return result[0]
 
 
-def get_packages(branch, offset, name=None, arch=None, repo=None, maintainer=None, origin=None):
+def get_packages(branch, offset, name=None, arch=None, repo=None, origin=None):
     db = get_db()
 
-    where, args = get_filter(name, arch, repo, maintainer, origin, provides=True)
+    where, args = get_filter(name, arch, repo, origin, provides=True)
 
     sql = """
     SELECT DISTINCT packages.*, datetime(packages.build_time, 'unixepoch') as build_time,
-        maintainer.name as mname, maintainer.email as memail,
         datetime(flagged.created, 'unixepoch') as flagged
     FROM packages
-    LEFT JOIN maintainer ON packages.maintainer = maintainer.id
     LEFT JOIN flagged ON packages.origin = flagged.origin
         AND packages.version = flagged.version
         AND packages.repo = flagged.repo
@@ -163,10 +151,8 @@ def get_package(branch, repo, arch, name):
 
     sql = """
         SELECT packages.*, datetime(packages.build_time, 'unixepoch') as build_time,
-            maintainer.name as mname, maintainer.email as memail,
             datetime(flagged.created, 'unixepoch') as flagged
         FROM packages
-        LEFT JOIN maintainer ON packages.maintainer = maintainer.id
         LEFT JOIN flagged ON packages.origin = flagged.origin
             AND packages.version = flagged.version AND packages.repo = flagged.repo
         WHERE packages.repo = ?
@@ -206,7 +192,7 @@ def get_num_contents(branch, name=None, arch=None, repo=None, file=None, path=No
 def get_contents(branch, offset, file=None, path=None, name=None, arch=None, repo=None):
     db = get_db()
 
-    where, args = get_filter(name, arch, repo, maintainer=None, origin=None, file=file, path=path)
+    where, args = get_filter(name, arch, repo, origin=None, file=file, path=path)
 
     sql = """
         SELECT packages.repo, packages.arch, packages.name, files.*
@@ -390,7 +376,6 @@ def packages():
     branch = request.args.get('branch')
     repo = request.args.get('repo')
     arch = request.args.get('arch')
-    maintainer = request.args.get('maintainer')
     origin = request.args.get('origin')
 
     page = request.args.get('page')
@@ -400,7 +385,6 @@ def packages():
         "branch": branch if branch is not None else config.get('repository', 'default-branch'),
         "repo": repo if repo is not None else "",
         "arch": arch if arch is not None else "",
-        "maintainer": maintainer if maintainer is not None else "",
         "origin": origin if origin is not None else "",
         "page": int(page) if page is not None else 1
     }
@@ -408,15 +392,13 @@ def packages():
     branches = get_branches()
     arches = get_arches()
     repos = get_repos()
-    maintainers = get_maintainers(branch=form['branch'])
 
     offset = (form['page'] - 1) * 50
 
     packages = get_packages(branch=form['branch'], offset=offset, name=name, arch=arch, repo=repo,
-                            maintainer=maintainer,
                             origin=origin)
 
-    num_packages = get_num_packages(branch=form['branch'], name=name, arch=arch, repo=repo, maintainer=maintainer,
+    num_packages = get_num_packages(branch=form['branch'], name=name, arch=arch, repo=repo,
                                     origin=origin)
     pages = ceil(num_packages / 50)
 
@@ -434,7 +416,6 @@ def packages():
                            branches=branches,
                            arches=arches,
                            repos=repos,
-                           maintainers=maintainers,
                            packages=packages,
                            pag_start=pag_start,
                            pag_stop=pag_stop,

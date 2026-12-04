@@ -296,7 +296,7 @@ def add_packages(db, branch, repo, arch, packages, changed):
                 package["license"],
                 package["arch"],
                 repo,
-                package["unique-id"],
+                package["hashes"],
                 package["file-size"],
                 package["installed-size"],
                 package["origin"],

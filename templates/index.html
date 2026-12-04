@@ -58,15 +58,6 @@
                 Show subpackages
             </option>
         </select>
-        <select name="maintainer" id="maintainer">
-            <option value="" disabled selected>Maintainer</option>
-            {% for maintainer in maintainers %}
-                <option{% if maintainer == form.maintainer %} selected{% endif %}>
-                    {{ maintainer }}
-                </option>
-            {% endfor %}
-
-        </select>
         <button type="submit">Search</button>
     </form>
 </div>
@@ -74,15 +65,15 @@
 <nav id="pagination">
 <ul>
 <li>
-    <a href="/packages?page=1&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}&maintainer={{ form.maintainer }}">«</a>
+    <a href="/packages?page=1&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}">«</a>
 </li>
 {% for i in range(pag_start, pag_stop) %}
     <li class="{% if i + 1 == form.page %}active{% endif %}">
-        <a href="/packages?page={{ i + 1 }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}&maintainer={{ form.maintainer }}">{{ i + 1 }}</a>
+        <a href="/packages?page={{ i + 1 }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}">{{ i + 1 }}</a>
     </li>
 {% endfor %}
 <li>
-    <a href="/packages?page={{ pages }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}&maintainer={{ form.maintainer }}">»</a>
+    <a href="/packages?page={{ pages }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}">»</a>
 </li>
 </ul>
 </nav>
@@ -99,7 +90,6 @@
     {% endif %}
     <th>Repository</th>
     <th>Architecture</th>
-    <th>Maintainer</th>
 </tr>
 </thead>
 <tbody>
@@ -117,18 +107,13 @@
     <td class="branch">{{ form.branch }}</td>
     {% endif %}
     <td class="repo">
-        <a href="?name=&branch={{ form.branch }}&repo={{ package.repo }}&arch=&maintainer=">
+        <a href="?name=&branch={{ form.branch }}&repo={{ package.repo }}&arch=">
             {{ package.repo }}
         </a>
     </td>
     <td class="arch">
-        <a href="?name=&branch={{ form.branch }}&repo=&arch={{ package.arch }}&maintainer=">
+        <a href="?name=&branch={{ form.branch }}&repo=&arch={{ package.arch }}">
             {{ package.arch }}
-        </a>
-    </td>
-    <td class="maintainer">
-        <a href="?name=&branch={{ form.branch }}&repo=&arch=&maintainer={{ package.mname }}">
-            {{ package.mname }}
         </a>
     </td>
 </tr>
@@ -173,15 +158,15 @@
 <nav id="pagination">
 <ul>
 <li>
-    <a href="/packages?page=1&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}&maintainer={{ form.maintainer }}">«</a>
+    <a href="/packages?page=1&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}">«</a>
 </li>
 {% for i in range(pag_start, pag_stop) %}
     <li class="{% if i + 1 == form.page %}active{% endif %}">
-        <a href="/packages?page={{ i + 1 }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}&maintainer={{ form.maintainer }}">{{ i + 1 }}</a>
+        <a href="/packages?page={{ i + 1 }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}">{{ i + 1 }}</a>
     </li>
 {% endfor %}
 <li>
-    <a href="/packages?page={{ pages }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}&maintainer={{ form.maintainer }}">»</a>
+    <a href="/packages?page={{ pages }}&name={{ form.name }}&branch={{ form.branch }}&repo={{ form.repo }}&arch={{ form.arch }}&origin={{ form.origin }}">»</a>
 </li>
 </ul>
 </nav>
