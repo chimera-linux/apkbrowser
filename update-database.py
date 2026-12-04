@@ -489,7 +489,7 @@ def generate(branch, archs):
             idxstatus, idxcontent = get_file(apkindex_url)
             if idxstatus == 200:
                 print(f"parsing {repo}/{arch} index")
-                adbc = dump_adb(cidxcontent)
+                adbc = dump_adb(idxcontent)
                 index_data.append((repo, arch, adbc))
             else:
                 print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
@@ -513,7 +513,7 @@ def generate(branch, archs):
 
     for repo, arch, adbc in index_data:
         print(f"updating database for {repo}/{arch}")
-        process_adbindex(db, branch, repo, arch, adbc)
+        process_apkindex(db, branch, repo, arch, adbc)
 
     prune_maintainers(db)
 
