@@ -106,7 +106,7 @@ def get_num_packages(branch, name=None, arch=None, repo=None, origin=None):
     where, args = get_filter(name, arch, repo, origin, provides=True)
 
     sql = """
-    SELECT DISTINCT count(*) as qty
+    SELECT count(DISTINCT packages.id) as qty
     FROM packages
     LEFT JOIN provides ON provides.pid = packages.id
     {}
