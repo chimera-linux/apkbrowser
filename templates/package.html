@@ -52,7 +52,7 @@
     <tr>
         <th class="header">Origin</th>
         <td>
-            <a href="{{ url_for('package', repo=pkg.repo, branch=branch, arch=pkg.arch, name=pkg.origin) }}">
+            <a href="{{ url_for('package', repo=origin.repo, branch=branch, arch=origin.arch, name=origin.name) }}">
                 {{ pkg.origin }}
             </a></td>
     </tr>

@@ -366,6 +366,25 @@ def get_provides(branch, package_id, pkgname):
     return result
 
 
+def get_origin(branch, package_id, arch):
+    db = get_db()
+
+    sql = """
+        SELECT DISTINCT packages.* FROM packages
+        WHERE name = ? AND origin = ? AND arch = ?
+        ORDER BY packages.name
+    """
+
+    cur = db[branch].cursor()
+    cur.execute(sql, [package_id, package_id, arch])
+
+    ret = cur.fetchone()
+    if not ret:
+        return None
+
+    return dict(zip([i[0] for i in cur.description], ret))
+
+
 @app.route('/')
 def index():
     return redirect(url_for("packages"))
@@ -527,6 +546,7 @@ def package(branch, repo, arch, name):
     depends = get_depends(branch, package['id'], arch)
     required_by = get_required_by(branch, package['id'], package['name'], arch)
     subpackages = get_subpackages(branch, package['origin'], arch)
+    origin = get_origin(branch, package['origin'], arch)
     install_if = get_install_if(branch, package['id'])
     provides = get_provides(branch, package['id'], package['name'])
 
@@ -547,6 +567,7 @@ def package(branch, repo, arch, name):
                            install_if=install_if,
                            num_provides=len(provides),
                            provides=provides,
+                           origin=origin,
                            pkg=package)
 
 
