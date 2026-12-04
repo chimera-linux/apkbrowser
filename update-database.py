@@ -517,6 +517,7 @@ def generate(branch, archs):
 
     # update v2 indexes post-commit
     for repo, arch in v2idx:
+        print(f"updating v2index cache for {repo}/{arch}")
         update_v2index(db, repo, arch)
 
     db.close()
