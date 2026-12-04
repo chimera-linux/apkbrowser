@@ -329,13 +329,8 @@ def add_packages(db, branch, repo, arch, packages, changed):
             """
             cur.execute(sql, [name, ver, operator, pid])
 
-        url = config.get("repository", "url")
-        apk_url = (
-            f'{url}/{branch}/{repo}/{arch}/{package["name"]}-{package["version"]}.apk'
-        )
-        files = get_file_list(apk_url)
         filerows = []
-        for file in files:
+        for file in package["files"]:
             fname = os.path.basename(file)
             fpath = os.path.dirname(file)
             filerows.append([fname, fpath, pid])
@@ -426,7 +421,7 @@ def process_apkindex(db, branch, repo, arch, contents):
     local = set(map(lambda x: x[0], cur.fetchall()))
     remote = set(packages.keys())
 
-    return packages, local, remote
+    return packages, remote - local, local - remote
 
 
 def prune_maintainers(db):
@@ -481,8 +476,16 @@ def generate(branch, archs):
             idxstatus, idxcontent = get_file(apkindex_url)
             if idxstatus == 200:
                 print(f"parsing {repo}/{arch} index")
-                packages, local, remote = process_apkindex(db, branch, repo, arch, idxcontent)
-                index_data.append((repo, arch, packages, local, remote))
+                packages, added, removed = process_apkindex(db, branch, repo, arch, idxcontent)
+                # for changed stuff also add file list for later use
+                for pkg in added:
+                    package = packages[pkg]
+                    apk_url = (
+                        f'{url}/{branch}/{repo}/{arch}/{package["name"]}-{package["version"]}.apk'
+                    )
+                    package["files"] = get_file_list(apk_url)
+                # and collect the index data
+                index_data.append((repo, arch, packages, added, removed))
             else:
                 print(f"skipping {arch}, {apkindex_url} returned {idxstatus}")
 
@@ -503,7 +506,7 @@ def generate(branch, archs):
 
     v2idx = []
 
-    for repo, arch, packages, local, remote in index_data:
+    for repo, arch, packages, added, removed in index_data:
         print(f"updating database for {repo}/{arch}")
         add_packages(
             db,
@@ -511,9 +514,9 @@ def generate(branch, archs):
             repo,
             arch,
             packages,
-            remote - local,
+            added,
         )
-        del_packages(db, repo, arch, local - remote)
+        del_packages(db, repo, arch, removed)
 
     prune_maintainers(db)
 
