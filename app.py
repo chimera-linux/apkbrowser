@@ -217,7 +217,7 @@ def get_depends(branch, package_id, arch):
     sql_provides = """
         SELECT de.name, pa.repo, pa.arch, pa.name, pa.provider_priority, de.name as depname, de.version as depver
         FROM depends de
-        JOIN provides pr ON de.name = pr.name
+        JOIN provides pr ON ltrim(de.name, '!') = pr.name
         LEFT JOIN packages pa ON pr.pid = pa.id
         WHERE de.pid = ? AND pa.arch = ?
     """
@@ -225,7 +225,7 @@ def get_depends(branch, package_id, arch):
     sql_direct = """
         SELECT de.name, dp.repo, dp.arch, dp.name, dp.provider_priority, de.name as depname
         FROM depends de
-        JOIN packages dp ON dp.name = de.name
+        JOIN packages dp ON ltrim(de.name, '!') = dp.name
         WHERE de.pid = ? AND dp.arch = ?
     """
 
@@ -243,7 +243,7 @@ def get_depends(branch, package_id, arch):
     through_provides = [dict(zip(fields, row)) for row in cur.fetchall()]
     provides = {}
     for p in through_provides:
-        depn = p['depname']
+        depn = p['depname'].removeprefix("!")
         if depn in provides:
             pp = provides[depn]
             cmp = subprocess.run([apk_bin, 'version', '-t', str(pp['depver']), str(p['depver'])], capture_output = True)
@@ -267,7 +267,7 @@ def get_depends(branch, package_id, arch):
     direct_dependency = [dict(zip(fields, row)) for row in cur.fetchall()]
     direct = {}
     for p in direct_dependency:
-        direct[p['depname']] = p
+        direct[p['depname'].removeprefix("!")] = p
 
 
     cur.execute(sql_names, [package_id])
@@ -276,7 +276,8 @@ def get_depends(branch, package_id, arch):
 
     result = []
     for dep in all_deps:
-        name = dep['depname']
+        dname = dep['depname']
+        name = dname.removeprefix("!")
         dep = None
         if name in direct:
             dep = direct[name]
@@ -285,9 +286,9 @@ def get_depends(branch, package_id, arch):
             dep = provides[name]
 
         if dep is None:
-            result.append({'name': name})
+            result.append({'name': dname})
         else:
-            result.append({'name': name, 'target': dep['name'], 'repo': dep['repo'], 'arch': dep['arch']})
+            result.append({'name': dname, 'target': dep['name'], 'repo': dep['repo'], 'arch': dep['arch']})
 
     return result
 
